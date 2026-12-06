@@ -10,9 +10,11 @@ import (
 )
 
 // MENU DE USUARIOS
-func menuUsuarios() {
+func menuUsuarios(gestor usuarios.GestorUsuarios) {
 
 	var opcion int
+
+	// Utilizamos la interfaz GestorUsuarios
 
 	for {
 
@@ -23,6 +25,7 @@ func menuUsuarios() {
 		fmt.Println("4. Eliminar usuario")
 		fmt.Println("5. Regresar")
 
+		fmt.Print("Seleccione una opcion: ")
 		fmt.Scan(&opcion)
 
 		switch opcion {
@@ -44,32 +47,79 @@ func menuUsuarios() {
 			fmt.Print("Plan: ")
 			fmt.Scan(&plan)
 
-			usuarios.RegistrarUsuario(id, nombre, correo, plan)
+			// Creamos un nuevo usuario validando sus datos
+			nuevo, err := usuarios.NuevoUsuario(id, nombre, correo, plan)
+
+			if err != nil {
+				fmt.Println("Error:", err)
+				break
+			}
+
+			// Registramos el usuario
+			err = gestor.Registrar(nuevo)
+
+			if err != nil {
+				fmt.Println("Error:", err)
+			}
 
 		case 2:
-			usuarios.MostrarUsuarios()
+
+			lista := gestor.Listar()
+
+			if len(lista) == 0 {
+				fmt.Println("No hay usuarios registrados.")
+				break
+			}
+
+			fmt.Println("\n===== LISTA DE USUARIOS =====")
+
+			for _, u := range lista {
+				fmt.Println("-------------------------")
+				fmt.Println("ID:", u.GetID())
+				fmt.Println("Nombre:", u.GetNombre())
+				fmt.Println("Correo:", u.GetCorreo())
+				fmt.Println("Plan:", u.GetPlan())
+			}
 
 		case 3:
 
 			var id int
+
 			fmt.Print("Ingrese ID: ")
 			fmt.Scan(&id)
 
-			usuarios.BuscarUsuario(id)
+			usuario, err := gestor.Buscar(id)
+
+			if err != nil {
+				fmt.Println("Error:", err)
+			} else {
+				fmt.Println("\nUsuario encontrado:")
+				fmt.Println("ID:", usuario.GetID())
+				fmt.Println("Nombre:", usuario.GetNombre())
+				fmt.Println("Correo:", usuario.GetCorreo())
+				fmt.Println("Plan:", usuario.GetPlan())
+			}
 
 		case 4:
 
 			var id int
+
 			fmt.Print("Ingrese ID: ")
 			fmt.Scan(&id)
 
-			usuarios.EliminarUsuario(id)
+			err := gestor.Eliminar(id)
+
+			if err != nil {
+				fmt.Println("Error:", err)
+			} else {
+				fmt.Println("Usuario eliminado correctamente.")
+			}
 
 		case 5:
 			return
 
 		default:
-			fmt.Println("Opcion incorrecta")
+			fmt.Println("Opcion incorrecta.")
 		}
 	}
 }
@@ -240,6 +290,16 @@ func main() {
 
 	var opcion int
 
+	// Creamos el gestor de usuarios una sola vez
+	gestorUsuarios := usuarios.NuevoGestor()
+	// Probamos la primera implementacion
+	fmt.Println("\n--- GESTOR DE MEMORIA ---")
+	usuarios.ProbarPolimorfismo(usuarios.NuevoGestor())
+
+	// Probamos la segunda implementacion
+	fmt.Println("\n--- GESTOR TEMPORAL ---")
+	usuarios.ProbarPolimorfismo(usuarios.NuevoGestorTemporal())
+
 	for {
 
 		fmt.Println("\n====================================")
@@ -259,7 +319,7 @@ func main() {
 		switch opcion {
 
 		case 1:
-			menuUsuarios()
+			menuUsuarios(gestorUsuarios)
 
 		case 2:
 			menuContenidos()
